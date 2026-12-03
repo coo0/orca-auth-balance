@@ -1,0 +1,375 @@
+diff --git a/src/main/plugins/status-bar/plugin-balance-mobile-readings.ts b/src/main/plugins/status-bar/plugin-balance-mobile-readings.ts
+new file mode 100644
+index 00000000..ee634d5c
+--- /dev/null
++++ b/src/main/plugins/status-bar/plugin-balance-mobile-readings.ts
+@@ -0,0 +1,125 @@
++import type { BalanceMobileReading } from '../../../shared/plugins/contributions/plugin-balance-mobile-reading'
++import type { AccountsSnapshot } from '../../runtime/agent-session/environment/runtime-account-controller'
++
++const readings = new Map<string, BalanceMobileReading>()
++const listeners = new Set<() => void>()
++
++function emitChange(): void {
++  for (const listener of listeners) {
++    listener()
++  }
++}
++
++export function publishBalanceMobileReading(
++  slot: string,
++  reading: BalanceMobileReading | null
++): void {
++  if (!/^balance-[1-8]$/.test(slot)) {
++    return
++  }
++  if (reading) {
++    readings.set(slot, reading)
++  } else if (!readings.delete(slot)) {
++    return
++  }
++  emitChange()
++}
++
++export function clearBalanceMobileReadings(): void {
++  if (readings.size > 0) {
++    readings.clear()
++    emitChange()
++  }
++}
++
++function formatWeeklyAmount(amount: number, currency?: string): string {
++  return `${currency === 'USD' ? '$' : ''}${amount.toFixed(2)}`
++}
++
++function describeReading({ balance, weekly, status }: BalanceMobileReading): string {
++  const parts: string[] = []
++  if (status === 'stale') {
++    parts.push('刷新失败，显示上次读数')
++  } else if (status === 'failed') {
++    parts.push('刷新失败')
++  } else if (status === 'pending') {
++    parts.push('待刷新')
++  }
++  if (balance) {
++    parts.push(`${balance.amount} ${balance.currency}`)
++  }
++  if (weekly) {
++    const { currency, used, limit } = weekly
++    const usedText = used === undefined ? null : formatWeeklyAmount(used, currency)
++    const limitText = limit === undefined ? null : formatWeeklyAmount(limit, currency)
++    const text =
++      usedText === null
++        ? `上限 ${limitText}`
++        : limitText === null
++          ? `已用 ${usedText}`
++          : `${usedText} / ${limitText}`
++    const currencySuffix = currency && currency !== 'USD' ? ` ${currency}` : ''
++    parts.push(`周 ${text}${currencySuffix}`)
++  }
++  return parts.join(' · ') || '暂无余额或周额度'
++}
++
++export function snapshotWithBalanceMobileReadings(snapshot: AccountsSnapshot): AccountsSnapshot {
++  const rows = [...readings.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, row]) => row)
++  if (rows.length === 0) {
++    return snapshot
++  }
++  const accounts = [...snapshot.claude.accounts]
++  const usage = [...snapshot.rateLimits.inactiveClaudeAccounts]
++  // The stock phone renders these rows through its existing Claude Code usage card selector.
++  // The controller never sees these ids as managed accounts.
++  for (const row of rows) {
++    const accountId = `orca-balance:${row.id}`
++    const updatedAt = row.checkedAt ?? 0
++    accounts.push({
++      id: accountId,
++      email: describeReading(row),
++      displayName: row.label,
++      authMethod: 'unknown',
++      createdAt: 0,
++      updatedAt,
++      lastAuthenticatedAt: 0
++    })
++    const { used, limit } = row.weekly ?? {}
++    if (used !== undefined && used >= 0 && limit !== undefined && limit > 0) {
++      usage.push({
++        accountId,
++        updatedAt,
++        isFetching: false,
++        rateLimits: {
++          provider: 'claude',
++          status: 'ok',
++          error: null,
++          updatedAt,
++          session: null,
++          weekly: {
++            usedPercent: Math.min(100, (used / limit) * 100),
++            windowMinutes: 10080,
++            resetsAt: null,
++            resetDescription: null
++          },
++          usageMetadata: { readingAccount: { accountId, runtime: 'host', wslDistro: null } }
++        }
++      })
++    }
++  }
++  return {
++    ...snapshot,
++    claude: { ...snapshot.claude, accounts },
++    rateLimits: { ...snapshot.rateLimits, inactiveClaudeAccounts: usage }
++  }
++}
++
++export function balanceMobileRefreshCommands(): string[] {
++  return [...readings.keys()].map((slot) => `refresh.${slot.slice(-1)}`)
++}
++
++export function onBalanceMobileReadingsChanged(listener: () => void): () => void {
++  listeners.add(listener)
++  return () => listeners.delete(listener)
++}
+diff --git a/src/main/plugins/status-bar/plugin-status-bar-state.ts b/src/main/plugins/status-bar/plugin-status-bar-state.ts
+index 8e37b25a..81df9f57 100644
+--- a/src/main/plugins/status-bar/plugin-status-bar-state.ts
++++ b/src/main/plugins/status-bar/plugin-status-bar-state.ts
+@@ -1,5 +1,10 @@
+ import type { PluginStatusBarItemPatch } from '../../../shared/plugins/contributions/plugin-status-bar-item-contribution'
+ import type { PluginStatusBarOverrides } from '../../../shared/plugins/contributions/plugin-status-bar-state'
++import { balancePluginKey } from '../../../shared/plugins/contributions/plugin-balance-mobile-reading'
++import {
++  clearBalanceMobileReadings,
++  publishBalanceMobileReading
++} from './plugin-balance-mobile-readings'
+ 
+ /** Which install of a plugin set the changes: a new folder, manifest (an update) or dev code
+  *  edit (a worker restart) starts over. */
+@@ -23,9 +28,22 @@ export class PluginStatusBarState {
+     itemId: string,
+     patch: PluginStatusBarItemPatch
+   ): void {
+-    const items = this.revisions.get(pluginKey) === revision ? this.overrides[pluginKey] : {}
++    const sameRevision = this.revisions.get(pluginKey) === revision
++    const items = sameRevision ? this.overrides[pluginKey] : {}
+     this.revisions.set(pluginKey, revision)
+-    const merged = { ...items?.[itemId], ...patch }
++    const { balanceMobile, ...display } = patch
++    const merged = { ...items?.[itemId], ...display }
++    if (pluginKey === balancePluginKey) {
++      if (!sameRevision) {
++        clearBalanceMobileReadings()
++      }
++      if (display.visible === false || balanceMobile !== undefined) {
++        publishBalanceMobileReading(
++          itemId,
++          display.visible === false ? null : (balanceMobile ?? null)
++        )
++      }
++    }
+     // Why replace, not mutate: listeners and the renderer compare snapshots by identity.
+     this.overrides = { ...this.overrides, [pluginKey]: { ...items, [itemId]: merged } }
+     this.emit()
+@@ -41,6 +59,9 @@ export class PluginStatusBarState {
+     const next = { ...this.overrides }
+     for (const [key] of stale) {
+       this.revisions.delete(key)
++      if (key === balancePluginKey) {
++        clearBalanceMobileReadings()
++      }
+       delete next[key]
+     }
+     this.overrides = next
+diff --git a/src/main/plugins/workers/parent-process/plugin-worker-env.ts b/src/main/plugins/workers/parent-process/plugin-worker-env.ts
+index 2abb4654..b8462e6c 100644
+--- a/src/main/plugins/workers/parent-process/plugin-worker-env.ts
++++ b/src/main/plugins/workers/parent-process/plugin-worker-env.ts
+@@ -79,5 +79,8 @@ export function buildPluginWorkerEnv(
+ /** The environment a worker starts with, naming the profile this Orca runs from. */
+ export function pluginWorkerEnv(): Record<string, string> {
+   const userDataPath = hasAppEnvironment() ? getAppEnvironment().getPath('userData') : undefined
+-  return buildPluginWorkerEnv(process.env, process.platform, userDataPath)
++  return {
++    ...buildPluginWorkerEnv(process.env, process.platform, userDataPath),
++    ORCA_BALANCE_MOBILE_BRIDGE: '1'
++  }
+ }
+diff --git a/src/main/runtime/rpc/methods/accounts/account-subscription-method.ts b/src/main/runtime/rpc/methods/accounts/account-subscription-method.ts
+index e821861d..ae8bcbcc 100644
+--- a/src/main/runtime/rpc/methods/accounts/account-subscription-method.ts
++++ b/src/main/runtime/rpc/methods/accounts/account-subscription-method.ts
+@@ -1,5 +1,9 @@
+ import { defineStreamingMethod } from '../../core'
+ import type { AccountsSnapshot } from '../../../agent-session/environment/runtime-account-controller'
++import {
++  onBalanceMobileReadingsChanged,
++  snapshotWithBalanceMobileReadings
++} from '../../../../plugins/status-bar/plugin-balance-mobile-readings'
+ 
+ // Same-millisecond subscriptions must not evict each other's cleanup.
+ let accountsSubscriptionSeq = 0
+@@ -9,7 +13,7 @@ export const ACCOUNT_SUBSCRIPTION_METHOD = defineStreamingMethod({
+   name: 'accounts.subscribe',
+   permission: 'workspace',
+   params: null,
+-  handler: async (_params, { runtime, connectionId, signal, caller }, emit) => {
++  handler: async (_params, { runtime, connectionId, signal, caller, callerScope }, emit) => {
+     if (signal?.aborted) {
+       return
+     }
+@@ -17,13 +21,19 @@ export const ACCOUNT_SUBSCRIPTION_METHOD = defineStreamingMethod({
+     let active = true
+     let ready = false
+     let latest: AccountsSnapshot | undefined
+-    const unsubscribe = runtime.onAccountsChanged((snapshot) => {
+-      if (ready) {
+-        emit({ type: 'snapshot', snapshot })
+-      } else {
+-        latest = snapshot
++    const mobile = callerScope?.kind === 'mobile'
++    const project = (snapshot: AccountsSnapshot) =>
++      mobile ? snapshotWithBalanceMobileReadings(snapshot) : snapshot
++    const publish = () => {
++      if (ready && latest) {
++        emit({ type: 'snapshot', snapshot: project(latest) })
+       }
++    }
++    const unsubscribe = runtime.onAccountsChanged((snapshot) => {
++      latest = snapshot
++      publish()
+     })
++    const unsubscribeBalance = mobile ? onBalanceMobileReadingsChanged(publish) : undefined
+     // A paired client watching keeps polls running without a window; the host's own renderer follows window focus.
+     const releaseUsageViewer =
+       caller?.kind === 'paired-device' ? runtime.getUsageRateLimits()?.addUsageViewer() : undefined
+@@ -38,6 +48,7 @@ export const ACCOUNT_SUBSCRIPTION_METHOD = defineStreamingMethod({
+         active = false
+         signal?.removeEventListener('abort', release)
+         unsubscribe()
++        unsubscribeBalance?.()
+         releaseUsageViewer?.()
+         stopped.resolve()
+       },
+@@ -52,7 +63,8 @@ export const ACCOUNT_SUBSCRIPTION_METHOD = defineStreamingMethod({
+         // Publish a snapshot immediately, then refresh stale data; reconnect must not force repeated provider fetches.
+         const snapshot = await runtime.getAccountsStreamSnapshot()
+         if (active && !signal?.aborted) {
+-          emit({ type: 'ready', subscriptionId, snapshot: latest ?? snapshot })
++          latest ??= snapshot
++          emit({ type: 'ready', subscriptionId, snapshot: project(latest) })
+           ready = true
+           void runtime.refreshAccountsForMobileSubscriber()
+         }
+diff --git a/src/main/runtime/rpc/methods/accounts/accounts.ts b/src/main/runtime/rpc/methods/accounts/accounts.ts
+index eb0a191f..68fa3b0c 100644
+--- a/src/main/runtime/rpc/methods/accounts/accounts.ts
++++ b/src/main/runtime/rpc/methods/accounts/accounts.ts
+@@ -30,6 +30,10 @@ import {
+ import { HostAccountLaunchEnvParams } from '../../../../../shared/agent-launch/startup/host-account-launch-env'
+ import { withTimeout } from '../../../../../shared/concurrency/promise-timeout-fallback'
+ 
++import { getPluginServiceForRpc } from '../plugins/plugin-rpc-slots'
++import { balancePluginKey } from '../../../../../shared/plugins/contributions/plugin-balance-mobile-reading'
++import { balanceMobileRefreshCommands } from '../../../../plugins/status-bar/plugin-balance-mobile-readings'
++
+ // Why 10s: well under the CLI's 60s request timeout even when several Codex homes probe slowly.
+ const STALE_USAGE_WAIT_MS = 10_000
+ 
+@@ -159,14 +163,24 @@ const ACCOUNT_METHOD_DEFINITIONS = [
+     name: 'accounts.list',
+     permission: 'workspace',
+     params: ListAccountsParams,
+-    handler: async (params, { runtime }) => {
++    handler: async (params, { runtime, callerScope }) => {
++      const mobile = callerScope?.kind === 'mobile'
+       // Refresh before replying: unfocused desktop polling and unopened account caches can leave mobile usage stale.
+       if (params.refreshProvider) {
+         await refreshExplicitProviderUsage(runtime.getUsageRateLimits(), params.refreshProvider)
+-      } else if (params.refreshUsage) {
+-        await runtime.refreshAccountsForMobile(params.displayedAccounts)
++      } else if (params.refreshUsage !== false) {
++        const plugins = mobile && params.refreshUsage === true ? getPluginServiceForRpc() : null
++        const pluginRefreshes = plugins
++          ? balanceMobileRefreshCommands().map((command) =>
++              plugins.invokeCommand(balancePluginKey, command)
++            )
++          : []
++        await Promise.all([
++          runtime.refreshAccountsForMobile(params.displayedAccounts),
++          withTimeout(Promise.allSettled(pluginRefreshes), STALE_USAGE_WAIT_MS, undefined)
++        ])
+       } else if (params.refreshStaleUsage) {
+-        // Slow inactive-account probes keep running; the caller gets what settled in time.
++        // Slow inactive-account probes keep running while the phone receives what settled in time.
+         await withTimeout(
+           runtime.refreshAccountsForMobileSubscriber(),
+           STALE_USAGE_WAIT_MS,
+diff --git a/src/shared/plugins/contributions/plugin-balance-mobile-reading.ts b/src/shared/plugins/contributions/plugin-balance-mobile-reading.ts
+new file mode 100644
+index 00000000..80c32f5f
+--- /dev/null
++++ b/src/shared/plugins/contributions/plugin-balance-mobile-reading.ts
+@@ -0,0 +1,29 @@
++import { z } from 'zod'
++import { lazyZodSchema } from '../../schema/lazy-zod-schema'
++
++export const balancePluginKey = 'coo0.pi-powerline-footer-balance'
++
++export const balanceMobileReadingSchema = lazyZodSchema(() => {
++  const currency = z.string().regex(/^[A-Z]{3}$/)
++  return z.strictObject({
++    id: z.uuid(),
++    label: z
++      .string()
++      .min(1)
++      .max(32)
++      .regex(/^[^\p{Cc}\p{Cs}\u2028\u2029]+$/u),
++    status: z.enum(['pending', 'ok', 'failed', 'stale']),
++    checkedAt: z.number().int().nonnegative().optional(),
++    balance: z.strictObject({ amount: z.number().finite(), currency }).optional(),
++    weekly: z
++      .strictObject({
++        used: z.number().finite().optional(),
++        limit: z.number().finite().optional(),
++        currency: currency.optional()
++      })
++      .refine(({ used, limit }) => used !== undefined || limit !== undefined)
++      .optional()
++  })
++})
++
++export type BalanceMobileReading = z.infer<typeof balanceMobileReadingSchema>
+diff --git a/src/shared/plugins/contributions/plugin-status-bar-item-contribution.ts b/src/shared/plugins/contributions/plugin-status-bar-item-contribution.ts
+index 735f9f6c..bcb7f519 100644
+--- a/src/shared/plugins/contributions/plugin-status-bar-item-contribution.ts
++++ b/src/shared/plugins/contributions/plugin-status-bar-item-contribution.ts
+@@ -5,6 +5,7 @@ import { pluginCommandIdSchema, pluginIdSchema } from '../manifest/plugin-manife
+ import { pluginFieldDoc } from '../manifest/plugin-schema-field-docs'
+ import { PLUGIN_DECLARATIVE_TONES } from '../declarative/plugin-declarative-prop-schemas'
+ import { PLUGIN_PANEL_ICONS } from './plugin-panel-contribution'
++import { balanceMobileReadingSchema } from './plugin-balance-mobile-reading'
+ 
+ /** First release that reads `contributes.statusBarItems` and `statusBar.update`. */
+ export const PLUGIN_STATUS_BAR_SINCE = '1.4.248'
+@@ -67,7 +68,8 @@ export type PluginStatusBarItemContribution = z.infer<typeof pluginStatusBarItem
+ export const pluginStatusBarItemPatchSchema = lazyZodSchema(() =>
+   z.strictObject({
+     ...pluginStatusBarItemDisplayFields,
+-    visible: z.boolean().optional()
++    visible: z.boolean().optional(),
++    balanceMobile: balanceMobileReadingSchema.nullable().optional()
+   })
+ )
+ export type PluginStatusBarItemPatch = z.infer<typeof pluginStatusBarItemPatchSchema>
+diff --git a/src/shared/rpc-contract/accounts/accounts-params.ts b/src/shared/rpc-contract/accounts/accounts-params.ts
+index dc768b58..4b35ef1e 100644
+--- a/src/shared/rpc-contract/accounts/accounts-params.ts
++++ b/src/shared/rpc-contract/accounts/accounts-params.ts
+@@ -135,7 +135,7 @@ export type ExplicitUsageRefreshProvider = z.infer<typeof ExplicitUsageRefreshPr
+ // Account list opts out: forced usage refresh bypasses throttle/Retry-After and costs a serial round trip per account.
+ export const ListAccountsParams = lazyZodSchema(() =>
+   z.object({
+-    refreshUsage: z.boolean().default(true),
++    refreshUsage: z.boolean().optional(),
+     // Older hosts strip this and skip the refresh, which matches their prior behavior.
+     refreshStaleUsage: z.boolean().optional(),
+     // Older hosts strip this and fall back to refreshUsage, preserving backwards compatibility.

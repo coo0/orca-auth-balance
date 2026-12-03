@@ -1,0 +1,11 @@
+# Local verification and build output
+node_modules/
+*.log
+payload/
+app.asar
+app.asar.unpacked/
+Orca.exe
+# Local Orca/runtime state
+.env
+.env.*
+*.local

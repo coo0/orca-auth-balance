@@ -1,0 +1,7 @@
+{
+  "name": "orca-auth-balance",
+  "private": true,
+  "description": "Orca Balance Windows source maintenance and offline verification",
+  "engines": { "node": "25.4.0" },
+  "packageManager": "pnpm@12.18.0"
+}

@@ -1,0 +1,192 @@
+diff --git a/orca-plugin.json b/orca-plugin.json
+index 1ab3c45..1d6cfa2 100755
+--- a/orca-plugin.json
++++ b/orca-plugin.json
+@@ -1,8 +1,9 @@
+ {
+   "manifestVersion": 2,
+   "id": "pi-powerline-footer-balance",
++  "publisher": "coo0",
+   "name": "多账号余额",
+-  "version": "0.2.1",
++  "version": "0.2.2",
+   "description": "按账号查询 DeepSeek、兼容网关或自定义脚本用量，并在 Orca 状态栏显示。",
+   "engines": { "orca": ">=1.4.248" },
+   "execution": "trusted-worker",
+diff --git a/src/balance.ts b/src/balance.ts
+index 4ad1c37..76f0dff 100755
+--- a/src/balance.ts
++++ b/src/balance.ts
+@@ -13,14 +13,15 @@ export function normalizeBase(input: string, stripVersion = true): string | null
+ 
+ export type Reading = {
+   text: string; fields?: Usage; detail: string; tone: 'neutral' | 'warning'
+-  updatedAt?: string; warning?: string; retryable?: boolean; stale?: boolean
++  balance?: { amount: number; currency: string }
++  updatedAt?: string; checkedAt?: number; warning?: string; retryable?: boolean; stale?: boolean
+ }
+ export const loading: Reading = { text: '…', detail: '正在查询', tone: 'neutral' }
+ export function unavailable(detail: string, retryable = false): Reading {
+   return { text: '不可用', detail, tone: 'warning', retryable }
+ }
+ 
+-export function updated(value: Pick<Reading, 'text' | 'fields'>, warning?: string): Reading {
++export function updated(value: Pick<Reading, 'text' | 'fields' | 'balance'>, warning?: string): Reading {
+   const updatedAt = new Date().toLocaleString('zh-CN', { hour12: false })
+   return { ...value, updatedAt, warning, detail: warning ? `${warning} · 更新于 ${updatedAt}` : `更新于 ${updatedAt}`, tone: warning ? 'warning' : 'neutral' }
+ }
+@@ -38,9 +39,9 @@ function amountOf(raw: unknown): number {
+   return typeof raw === 'string' && /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(raw.trim()) ? Number(raw) : NaN
+ }
+ 
+-function balanceReading(text: string, key: string, warning?: string): Reading {
++function balanceReading(text: string, key: string, balance?: Reading['balance'], warning?: string): Reading {
+   if (text.includes(key)) return unavailable('响应含有密钥回显')
+-  return updated({ text: warning ? `${text} · ${warning}` : text }, warning)
++  return updated({ text: warning ? `${text} · ${warning}` : text, balance }, warning)
+ }
+ 
+ export async function queryBalance(account: Account, key: string): Promise<Reading> {
+@@ -54,26 +55,29 @@ export async function queryBalance(account: Account, key: string): Promise<Readi
+     })
+     if (!response.ok) return unavailable(`HTTP ${response.status}`)
+     const body = JSON.parse(await response.text())
++    const rows = Array.isArray(body?.balance_infos) ? body.balance_infos : []
++    const row = rows.find((item: { currency?: unknown } | null) => String(item?.currency).toUpperCase() === 'CNY') ?? rows[0]
++    const amount = amountOf(deepseek ? row?.total_balance : body?.remaining)
++    const unit = deepseek ? row?.currency ?? 'CNY' : body?.unit ?? 'USD'
++    const currency = typeof unit === 'string' ? unit.toUpperCase() : ''
++    const balance = Number.isFinite(amount) && /^(?:[A-Z]{3}|\$)$/.test(currency) && !`${amount} ${currency}`.includes(key)
++      ? { amount, currency: currency === '$' ? 'USD' : currency } : undefined
++
+     const quota = !deepseek && (body?.mode === 'quota_limited' || body?.mode === undefined) ? body?.quota : undefined
+     if (typeof quota?.unit === 'string' && quota.unit.toUpperCase() === 'USD') {
+       const used = amountOf(quota.used)
+       const limit = amountOf(quota.limit)
+       if (Number.isFinite(used) && used >= 0 && Number.isFinite(limit) && limit > 0) {
+-        return balanceReading(`${dollars.format(used)}/${dollars.format(limit)}`, key)
++        return balanceReading(`${dollars.format(used)}/${dollars.format(limit)}`, key, balance)
+       }
+     }
+ 
+-    const rows = Array.isArray(body?.balance_infos) ? body.balance_infos : []
+-    const row = rows.find((item: { currency?: unknown } | null) => String(item?.currency).toUpperCase() === 'CNY') ?? rows[0]
+-    const amount = amountOf(deepseek ? row?.total_balance : body?.remaining)
+     if (!Number.isFinite(amount)) return unavailable('响应缺少有效余额')
+-    const unit = deepseek ? row?.currency ?? 'CNY' : body?.unit ?? 'USD'
+     if (typeof unit !== 'string' || !/^[\p{L}\p{N}_%-]{1,16}$/u.test(unit)) return unavailable('响应的单位无效')
+     if (unit.includes(key)) return unavailable('响应含有密钥回显')
+-    const currency = unit.toUpperCase()
+-    if (!deepseek && currency === 'USD') return balanceReading(dollars.format(amount), key)
++    if (!deepseek && currency === 'USD') return balanceReading(dollars.format(amount), key, balance)
+     const text = `${amount.toLocaleString('zh-CN', { minimumFractionDigits: deepseek ? 2 : 0, maximumFractionDigits: 8 })} ${currency}`
+-    return balanceReading(text, key, deepseek && body.is_available === false ? '账户不可用' : undefined)
++    return balanceReading(text, key, balance, deepseek && body.is_available === false ? '账户不可用' : undefined)
+   } catch (error) {
+     if (error instanceof SyntaxError) return unavailable('响应格式无效')
+     return unavailable(new RequestError(signal).message, true)
+diff --git a/src/mobile-reading.ts b/src/mobile-reading.ts
+new file mode 100644
+index 0000000..9bddc37
+--- /dev/null
++++ b/src/mobile-reading.ts
+@@ -0,0 +1,25 @@
++import { sub2apiScript, type Account } from './protocol.ts'
++import type { Reading } from './balance.ts'
++import { statusLine } from './usage.ts'
++
++export function mobileReading(account: Account, reading: Reading) {
++  const fields = reading.fields
++  const preset = account.script === sub2apiScript
++  const used = preset ? fields?.used : fields?.weeklyUsed
++  const limit = preset ? fields?.total : fields?.weeklyLimit
++  const currency = fields?.unit?.toUpperCase().replace(/^\$$/, 'USD')
++  const moneyUnit = currency && /^[A-Z]{3}$/.test(currency) ? currency : undefined
++  const balance = reading.balance ?? (fields?.balance !== undefined && moneyUnit
++    ? { amount: fields.balance, currency: moneyUnit } : undefined)
++  return {
++    id: account.id,
++    label: statusLine(account.name, 32) || `账号 ${account.slot}`,
++    status: reading.stale ? 'stale' : reading.tone === 'warning'
++      ? 'failed' : reading.updatedAt ? 'ok' : 'pending',
++    ...(reading.checkedAt !== undefined && { checkedAt: reading.checkedAt }),
++    ...(balance && { balance }),
++    ...((used !== undefined || limit !== undefined) && {
++      weekly: { used, limit, ...(moneyUnit && { currency: moneyUnit }) }
++    })
++  }
++}
+diff --git a/src/protocol.ts b/src/protocol.ts
+index 40979fc..06986cb 100755
+--- a/src/protocol.ts
++++ b/src/protocol.ts
+@@ -1,8 +1,11 @@
+ export const slots = [1, 2, 3, 4, 5, 6, 7, 8] as const
+ export const defaultTimeout = 5
+ export const defaultRefresh = 5
+-export const usageFields = ['isValid', 'invalidMessage', 'remaining', 'unit', 'planName', 'total', 'used', 'extra'] as const
+-export type Usage = { isValid?: boolean; invalidMessage?: string; remaining?: number; unit?: string; planName?: string; total?: number; used?: number; extra?: string }
++export const usageFields = ['isValid', 'invalidMessage', 'remaining', 'unit', 'planName', 'total', 'used', 'extra', 'balance', 'weeklyUsed', 'weeklyLimit'] as const
++export type Usage = {
++  isValid?: boolean; invalidMessage?: string; remaining?: number; unit?: string; planName?: string
++  total?: number; used?: number; extra?: string; balance?: number; weeklyUsed?: number; weeklyLimit?: number
++}
+ export const weekTemplate = '{{name}} {{used}}/{{total}}'
+ export const remainingTemplate = '{{name}} {{remaining}}'
+ const legacySub2apiScript = `({
+diff --git a/src/usage.ts b/src/usage.ts
+index 226da04..4a7aa0d 100755
+--- a/src/usage.ts
++++ b/src/usage.ts
+@@ -34,7 +34,7 @@ function extractFields(raw: unknown): Usage {
+   for (const field of usageFields) {
+     const value = raw[field]
+     if (value == null) continue
+-    if (field === 'used' || field === 'remaining' || field === 'total') {
++    if (field === 'used' || field === 'remaining' || field === 'total' || field === 'balance' || field === 'weeklyUsed' || field === 'weeklyLimit') {
+       if (typeof value !== 'number' || !Number.isFinite(value)) throw new UsageError(`${field} 应为有限数值`)
+       fields[field] = value
+     } else if (field === 'isValid') {
+diff --git a/src/worker.ts b/src/worker.ts
+index 4601707..e4a6f3b 100755
+--- a/src/worker.ts
++++ b/src/worker.ts
+@@ -2,6 +2,7 @@ import type { OrcaWorkerApi } from 'orca/worker'
+ import { defaultRefresh, defaultTimeout, slots, upgradeUsagePreset, usageFields, type Account, type Preview, type Result, type SaveAccount } from './protocol.ts'
+ import { loading, normalizeBase, queryBalance, unavailable, type Reading } from './balance.ts'
+ import { footer, queryUsage, statusLine } from './usage.ts'
++import { mobileReading } from './mobile-reading.ts'
+ 
+ const timers = new Map<number, ReturnType<typeof setInterval>>()
+ export function deactivate() {
+@@ -16,7 +17,7 @@ export default async function activate(orca: OrcaWorkerApi) {
+   const pending = new WeakMap<Account, Promise<void>>()
+   let edits = Promise.resolve()
+ 
+-  function draw(slot: number) {
++  async function draw(slot: number) {
+     const id = `balance-${slot}`
+     const account = accounts.find(a => a.slot === slot)
+     const reading: Reading = readings.get(slot) ?? (account?.refreshMinutes === 0 && !pending.has(account)
+@@ -26,8 +27,10 @@ export default async function activate(orca: OrcaWorkerApi) {
+       id, visible: true, text: statusLine(footer(account, reading), 64 - suffix.length) + suffix, tone: reading.tone,
+       tooltip: statusLine(`${account.name} · ${reading.detail} · 点击刷新`, 256)
+     } : { id, visible: false }
+-    // Status updates can be refused while the desktop is unavailable. Retry on the next tick.
+-    return orca.host.call('statusBar.update', item).catch(() => {})
++    const update = process.env.ORCA_BALANCE_MOBILE_BRIDGE === '1'
++      ? { ...item, balanceMobile: account ? mobileReading(account, reading) : null }
++      : item
++    await orca.host.call('statusBar.update', update).catch(() => {})
+   }
+ 
+   async function storedKey(account: Account): Promise<string | undefined> {
+@@ -57,7 +60,7 @@ export default async function activate(orca: OrcaWorkerApi) {
+         detail: `上次成功于 ${previous.updatedAt} · ${failure}${previous.warning ? ` · ${previous.warning}` : ''}`
+       } : { ...reading, detail: failure }
+     }
+-    readings.set(slot, reading)
++    readings.set(slot, { ...reading, checkedAt: Date.now() })
+     await draw(slot)
+   }
+ 

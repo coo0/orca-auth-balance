@@ -1,0 +1,227 @@
+{
+  "build": "1.4.287-balance.win.1",
+  "target": "Orca 1.4.287 Windows x64",
+  "executableSha256": "1d99b80662c315fe7c23c8fbc1e748fa86d7ef5e803a7e3b89575e8b2d3b8104",
+  "files": [
+    {
+      "path": "app.asar.unpacked/out/main/agent-hooks/installation/managed-agent-hook-controls.js",
+      "before": "902a0876a875753d029a61acc6e4ecb972da95cbbafddfdefeed65d14c681d69",
+      "after": "24cd75a239cacf1dd1e84fa668393f320a4a66d18a96bceafcdce03831321ca1"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/agent-identity-worker-entry.js",
+      "before": "5d42996593251c92e4252988ce23c368ec0b7ecc9d767da09df68a55c9b498b4",
+      "after": "705f890f562284d513aa89cc466b42e7dc85214c27762ebc4353a5d5e2439b1d"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/bots-db-worker-entry.js",
+      "before": "d58748681c1cdcd224279d7cde19ba04cbb5ac5b426d6ec7b12edf7528a1e59b",
+      "after": "506a46a8d6e3c694f28a42dec5629195e0d57cba9001fd1eca93111ee643ad84"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/chunks/node-cli-CCBbh_8w.js",
+      "before": null,
+      "after": "fcec68b13d7f7e3fffc6e7f6acd550a7163928ba32996de9cbe8bd0a036b1398"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/chunks/node-cli-startup-DAfaFcS5.js",
+      "before": null,
+      "after": "8b50ef40c492fe509b7b7095abd6fdc2c4fb63a1f701212248dd00a7d9ac32f3"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/chunks/node-workers-DgdD2yrY.js",
+      "before": null,
+      "after": "05db2936242b6d6ec609d19315ee229990ae6437859dc389129d92840bd681eb"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/chunks/node-workers-startup-D_qrlaw2.js",
+      "before": null,
+      "after": "bcca9e8f44b41fa77b6eba2750564af00196f62c464f8750874b0636f5a090de"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/computer-sidecar.js",
+      "before": "638d88a6d9421dd2019fde97def04fde632ef2d783df66dc8e40a113e5931aed",
+      "after": "0561620be3b7ebe516cbec44bf3827a5fdba380c31818c4d553df1c5692414bb"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/environment-doctor/environment-doctor-host.js",
+      "before": "508bfc56458851703f03e12b989c6c0b34c8cfa53f06236d9d1c8975dc5a5540",
+      "after": "2363cb6cf1c9b139d1fa646bdb2dd054d1ded02ecbab0d1e0fb5893a76057b7f"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/environment-doctor/environment-doctor.js",
+      "before": "45e0e7a92a9166d19435ba4614522e24111ea212af335c076a1afea33bd6705c",
+      "after": "1fb0dbaa388b8ab1821c4352ae5df53d00b9307d022b49a180ef8df9eed56755"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/filesystem/macos-tree-clone.js",
+      "before": "c0596f6828871cd15b49e86222efb5e615e6ba48feb3a27fc5d499064eebb2b8",
+      "after": "6ab0c340a9302cfdb988e3b0881dfc1469829058b9ef632260e8d352caafefeb"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/foreign-sqlite-reader-entry.js",
+      "before": "b83cbc1d287ccd0e50793f90a358ddd919fd0382a876df3d1a9287d82e448144",
+      "after": "58e11ed63a97aa3277bd6930c5bac648a88521c555c554f8b3ba535bfae6094a"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/gitlab/projects/project-ref-parser.js",
+      "before": "a7b401beb7a8ab10a33c373d0cbc53baf7ec6dfd74ab397678351d7728c5acfe",
+      "after": "f01f33c02d818a9118d21dd3d12e1939ceec437279d73d2d40b138fda1c746db"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/journal-sql-reader-entry.js",
+      "before": "0669fdb89fff0e7338d44044f6c229db13863d7e087f933b0626d166d35b3525",
+      "after": "e992923c672cd3c29a4b2dea6d2069ae66da293c1051a1f40c2c8df0c3984d03"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/journal-sql-worker-entry.js",
+      "before": "cc1e2b5954e5b9d746eafc659cc1dc1bbe0020158dd106fdd371735de466a751",
+      "after": "722879dc186d5f00bfca01166ffd64ec30680fe403f802959c1f5b0fe1c5c1ce"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/mcp-servers/agent-files/mcp-connect-bridge.js",
+      "before": "520db9d94a16917599d44c7f6db7bb9e6fda2622cc876cb841646566aa93198b",
+      "after": "8264e46ffe78ae9dd3e9a8ccf3cd434524d32e77bef7a90182a110be6fd53f88"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/orca-profiles/profile-index-store.js",
+      "before": "f2df2fb18808013a75242cf5f1704aa046b3bf56f0855fe9d13e20ac3c78f06e",
+      "after": "09814c64ead5cf5435396c8ce88c08330582058c4becdcc772a7fdc30730c276"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/orcad/instance-lock/orcad-stale-lock-reclaim.js",
+      "before": "a0cd73b6004d52dcf34e0b768189ff0f70da1259aec65ab109e7844df6678628",
+      "after": "3f4bb467118c44f7521c6c9c94347f625f44a77a68a4f957a90f2c79a1764eea"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/orcad/orcad-local-serve-selection-entry.js",
+      "before": "6f177aa4f4597630878b17c1bf3a26aa16936a78d39afe24f340b84e9695d60b",
+      "after": "ff8490cd359d7b3c2c67b7f4ea5182ef958b0611d68cf73a0128a4b56b8f1c8f"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/orcad/profile-state/orcad-host-identity-reset.js",
+      "before": "0804c5c1c25da1a4fe48fd77fa6223a1900594ca876fb62edbeb7af507e06db4",
+      "after": "e47bf30d51842cf549a9975d970f8d1f2c26945ae80502c2f1f12d3c03680a24"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/orchestration-reader-entry.js",
+      "before": "fdf0ce08227b6b0b22ffd3076cf03ec47cc8055ca46f0f88f22059c69745cff1",
+      "after": "12689167e36152079db06fa243f96af21960254de1db60829e007d9c0f3f381a"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/parcel-watcher-process-entry.js",
+      "before": "56ead8ef5393df0c76329f1b18c618d6ca7e6fa151184164c25ff0199311e6e2",
+      "after": "71cf4eb55a3a54fc46ad281540165951be8aced426b102a4f89f2d8622bc913d"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/persistence/profile-state/access/profile-state-access.js",
+      "before": "438342d5a53c0f74637e775135e881222801ad3316b4c107700ccaa4abd8acd8",
+      "after": "167dfd7699ef63a289fde973d893d60f11400a6a3019f085c2bdf1fc93b91119"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/persistence/profile-state/backup/profile-state-backup-path.js",
+      "before": "790d8728f7dd14995a5e84f5630733c93514b3781cc6cbe67eddcb9bec73f00f",
+      "after": "b138ac981fffaa45a456ea225c9eae773fa78cf892f301fb534241a034947e1e"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/persistence/profile-state/database/profile-state-storage-classification.js",
+      "before": "b1c2af54e705440af6a7ba3417a0661956cafd2e8adca3781eb83b6e99403cd8",
+      "after": "2bb16707074c4bd8773e72bcada2fc825f559fa2b833b1bf0d309b187b9d65d4"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/persistence/profile-state/documents/profile-state-domain-reader.js",
+      "before": "fb72b8bd4204822c8dbf332dfa0c21ce43004ec67822b5f092145e3bc7b4998e",
+      "after": "0274b2cd5e1d409499e887452b40c91dd76f7059b0c2cabf8325aad01565aaa6"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/persistence/profile-state/legacy-json/profile-state-export-path.js",
+      "before": "2413c31bb5eb84fd222e8e1063c6a0458a6848276326eaf0125877b09d30ba93",
+      "after": "0514b02115a739b95e65878f0c4b358099635b35ceb01503c22058a07db8dada"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/persistence/profile-state/legacy-json/profile-state-recovery.js",
+      "before": "648b74322e8aa6b52f1cffe204cc944844fec3bf57638b6f085bb7009ee9d349",
+      "after": "26a203671567add95d1b6dae71eb802a5e5373d810749b3bb210a60b0e9c7ba3"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/persistence/profile-state/offline-access/profile-state-active-location.js",
+      "before": "22edbe5e822dc0410158ce691049af851cb996cce07ac27774e3d6a37eb94ce1",
+      "after": "6716d16fc32b93c6374e562517d43c0a582f0ad5e7fd850fe4e797dcde9a5f5c"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/persistence/profile-state/offline-access/profile-state-offline-settings.js",
+      "before": "e209207dc773e530b63b5271266da36d1b40343629f64013ca8a74c45d655166",
+      "after": "f473092c963345f9d11e6f3909f5f4a2ed0fab90363dad850aeb130051b57cd9"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/persistence/profile-state/recovery/profile-state-database-recovery.js",
+      "before": "5f73ccd24b9f76b3d5ca9a6de0ed4ac73b7c2d6617f0818901317bdf657d32c9",
+      "after": "1dc8003c2c82e483d15783b8447c4a086f092c9c2862fb1e9e3729c0e4025bfa"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/persistence/profile-state/recovery/profile-state-recovery-command.js",
+      "before": "3d6806ffa75892aca4831ec7a505edb95f8f918a2898eb1344b2b5797c3694b7",
+      "after": "4e58065ff36b2a4a3d393f59345bb9a8ea1b7615c37ddfcc164fbd98fc46a5ca"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/plugin-host-entry.js",
+      "before": "391d3dec25a825e4f3979276ef6e682344fc5d33b8c897473b259c05e3a8419a",
+      "after": "b13eaaa8a0a003aec0a8f3ba0cb10bbef6f8efa65898caab7c110f43e16302a5"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/plugins/artifacts/plugin-artifact-validation.js",
+      "before": "6e323b5fb109f43d85268609bc802f54c6d75cb62b2a269b384bb0e14c7084e0",
+      "after": "5bcedcdbef6f051f23f9e87fdaf7a9de9cdc526fe3490eb16f2ce09cad3ab1ed"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/plugins/artifacts/plugin-content-hash.js",
+      "before": "09adc552e1a61074989d685156380a8bc355056edf9722785254cf04758636bc",
+      "after": "ecf6d2b37e1351728fdff09bcdbf36c3835d48388a7994fd4c73ea6387eea6eb"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/plugins/artifacts/plugin-host-call-validation.js",
+      "before": "eeca9ccb4af15771155fb0e6483d53d3d3531a907cd100dd3dcc84530aeaecad",
+      "after": "2ea48f922fa2d4161440f2047d7b2e1b9ec1b7c00685d2c9dda570982e4d48bc"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/plugins/catalog/plugin-catalog-release-entry.js",
+      "before": "1c0c0a76dd2e23927b3079e7334c114b45807bfa9d914fcec7424eb9e9ede497",
+      "after": "3a7a726e442fe6e5da4e3ee2b3a4460a303a7e0e3d89035ff28d59027b4c58d2"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/session-scanner-service-entry.js",
+      "before": "b10160d1275f5efd88606910ed3e399d76a9a08ab9fa60d3ece3966277bf730d",
+      "after": "ec886b6adafb6388092d698e9e8cb581f680756a5153771ad0dc5f43c79688dd"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/session-search-worker-entry.js",
+      "before": "c78a9081c4e6bc8f8bbba3df1b8bfc878bb30619e4b9f208708920da2ab0359e",
+      "after": "e0ad9df9b1a141aa87c8007ade290cdc627fcadf117781261555237176d5dafa"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/skills/bundled-skill-install/bundled-skill-installation.js",
+      "before": "10a82e3a1f3df97a044f19596a81803a566c29aef1336fc0e6e269694f140e7e",
+      "after": "6d75260cc3174c8f24cf35018b09d3d1c441fbb6d6d19ae32f859702c488ce7c"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/skills/bundled-skill-install/bundled-skill-local-host.js",
+      "before": "89c3179dc8c5c6373a3c9747c735e9d7d1b4be6585a42d1c97e58e76cc76cb37",
+      "after": "a2b70837ef22b7e1179ffbd37a667d68d7ea928c904469adb3d27760a3c1cd6e"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/startup/network-compatibility/http1-compatibility-marker.js",
+      "before": "4446ff416abb44d3775e24d8e997403aaed56347fbf3c1c4c431dc9ea3fb2654",
+      "after": "631eb8dd46534b589a7d262c768c5caaed43a9c79e307145ed972becbfc0d5fd"
+    },
+    {
+      "path": "app.asar.unpacked/out/main/wsl-transcript-fs-process-entry.js",
+      "before": "857ff04c3e6faa37ed69359c8dd834c9e87343a07e65842e44c41b30aed33cb7",
+      "after": "7585cb851222d8932edcf78079caf6eaf1bb20ef4b50a6b3cb87c424291d47c2"
+    },
+    {
+      "path": "app.asar",
+      "before": "2c26d3a9251e0da17339d3aacb89398a0277dc2b28bdee6ef149d96472c10803",
+      "after": "7fd089f99c44ad508c11ec489e6da65b9632e0489c2803ca535b7a8bd9e9d334"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "build": "1.4.287-balance.win.2",
+  "target": "Orca 1.4.287 Windows x64",
+  "executableSha256": "1d99b80662c315fe7c23c8fbc1e748fa86d7ef5e803a7e3b89575e8b2d3b8104",
+  "files": [
+    {
+      "path": "app.asar",
+      "before": "7fd089f99c44ad508c11ec489e6da65b9632e0489c2803ca535b7a8bd9e9d334",
+      "after": "4e04c9fb1a3489d0d0357b903a139085eddd9e6d08fbca29e14ac19c9254afb7"
+    }
+  ]
+}

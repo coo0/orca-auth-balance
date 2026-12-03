@@ -1,0 +1,24 @@
+{
+  "pluginKey": "coo0.pi-powerline-footer-balance",
+  "pluginVersion": "0.2.2",
+  "pluginContentSha256": "0230f544df4813b6a2ee5e962b6dc63b193280004f3b70b7e2cb39623ada1d89",
+  "pluginBaselineCommit": "db3ec77b70911a798690f95530b28e08852f6583",
+  "pluginBaselineVersion": "0.2.1",
+  "pluginBaselineContentSha256": "53f104be16388f596f6952a6725242799be8e0ae303b8a1bbe962076f0b7b3d5",
+  "orcaBaselineCommit": "2b532cbb78828706c43415fb5052adddca152c19",
+  "orcaExeSha256": "1d99b80662c315fe7c23c8fbc1e748fa86d7ef5e803a7e3b89575e8b2d3b8104",
+  "officialAsarSha256": "2c26d3a9251e0da17339d3aacb89398a0277dc2b28bdee6ef149d96472c10803",
+  "win1AsarSha256": "7fd089f99c44ad508c11ec489e6da65b9632e0489c2803ca535b7a8bd9e9d334",
+  "win2AsarSha256": "4e04c9fb1a3489d0d0357b903a139085eddd9e6d08fbca29e14ac19c9254afb7",
+  "win1ZipSha256": "09f58feef53de7f4dabd56fe12d06fb7e1d61b56847bceb08c0afa65ed968431",
+  "win2ZipSha256": "3cf03036b1352841478b8c1a321b96a9a962b44c492e3ebb8af791e2abd54eb5",
+  "androidTag": "android-v0.0.73",
+  "androidSourceCommit": "3e030a6995190d6cd5ac5dd28f9485a5dd0739a7",
+  "quickjsLicenseSha256": "446a69ae534aa8612d8b16d3bfc670c5a5050597dca3ce9820441a60d5d04fbb",
+  "quickjsBundleSha256": "882ebef8ecb9ffabbaaeed802a531348cf3f94bbd2fdd442776fb95036aef51f",
+  "patches": {
+    "balance-0.2.2.patch": "a9f6bc7756c56165e49a280a7e1129dd7639097405d6389356d16427e0aa416c",
+    "orca-1.4.287-win1.patch": "873dcf3bd027dca1c1071aa8d60d7e5f35e70bfcee68e7cb3f6bc5a9103055b2",
+    "orca-1.4.287-win2.patch": "4c95fe2e19def728625346a2e97eb3948c42d8cb6c56093a9d4a60caf2bf4bfc"
+  }
+}
